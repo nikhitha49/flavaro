@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flavora — Digital Recipe Book</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #faf6f0; --warm-white: #fff9f2;
+    --terracotta: #c4623a; --terracotta-dark: #a04d2c;
+    --sage: #6b7c5e; --ink: #1a1410; --ink-mid: #3d2e1e;
+    --warm-gray: #9b8b7a; --border: #e8ddd0;
+    --shadow: 0 4px 24px rgba(26,20,16,0.08);
+    --shadow-hover: 0 12px 40px rgba(26,20,16,0.14);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--cream); color:var(--ink); min-height:100vh; overflow-x:hidden; }
+
+  /* HEADER */
+  header { background:var(--warm-white); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:100; padding:0 2rem; }
+  .header-inner { max-width:1280px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; height:70px; gap:1.5rem; }
+  .logo { font-family:'Playfair Display',serif; font-size:1.8rem; font-weight:900; color:var(--terracotta); cursor:pointer; white-space:nowrap; text-decoration:none; }
+  .logo span { color:var(--sage); }
+  .search-bar { flex:1; max-width:480px; display:flex; align-items:center; background:var(--cream); border:1.5px solid var(--border); border-radius:50px; overflow:hidden; transition:border-color .2s,box-shadow .2s; }
+  .search-bar:focus-within { border-color:var(--terracotta); box-shadow:0 0 0 3px rgba(196,98,58,.1); }
+  .search-bar input { flex:1; border:none; background:transparent; padding:.65rem 1.2rem; font-family:'DM Sans',sans-serif; font-size:.9rem; color:var(--ink); outline:none; }
+  .search-bar input::placeholder { color:var(--warm-gray); }
+  .search-btn { background:var(--terracotta); border:none; padding:.65rem 1.2rem; cursor:pointer; color:white; font-size:1rem; transition:background .2s; }
+  .search-btn:hover { background:var(--terracotta-dark); }
+  .nav-actions { display:flex; gap:.75rem; align-items:center; }
+
+  /* BUTTONS */
+  .btn-primary { background:var(--terracotta); color:white; border:none; padding:.6rem 1.3rem; border-radius:50px; font-family:'DM Sans',sans-serif; font-size:.88rem; font-weight:600; cursor:pointer; transition:background .2s,transform .1s; white-space:nowrap; }
+  .btn-primary:hover { background:var(--terracotta-dark); transform:translateY(-1px); }
+  .btn-outline { background:transparent; color:var(--ink-mid); border:1.5px solid var(--border); padding:.58rem 1.2rem; border-radius:50px; font-family:'DM Sans',sans-serif; font-size:.88rem; font-weight:500; cursor:pointer; transition:border-color .2s,color .2s; }
+  .btn-outline:hover { border-color:var(--terracotta); color:var(--terracotta); }
+  .btn-white { background:white; color:var(--terracotta); border:none; padding:.75rem 1.8rem; border-radius:50px; font-family:'DM Sans',sans-serif; font-size:.95rem; font-weight:700; cursor:pointer; transition:transform .15s,box-shadow .15s; box-shadow:0 4px 16px rgba(0,0,0,.15); }
+  .btn-white:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.2); }
+  .btn-ghost-white { background:rgba(255,255,255,.15); color:white; border:1.5px solid rgba(255,255,255,.4); padding:.73rem 1.6rem; border-radius:50px; font-family:'DM Sans',sans-serif; font-size:.95rem; font-weight:500; cursor:pointer; transition:background .2s; }
+  .btn-ghost-white:hover { background:rgba(255,255,255,.25); }
+
+  /* USER AVATAR */
+  .user-avatar { width:38px; height:38px; border-radius:50%; background:var(--terracotta); color:white; border:none; font-size:.9rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; position:relative; transition:transform .15s; font-family:'DM Sans',sans-serif; }
+  .user-avatar:hover { transform:scale(1.05); }
+  .user-dropdown { position:absolute; top:calc(100% + 10px); right:0; background:white; border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow-hover); min-width:200px; overflow:hidden; z-index:200; display:none; }
+  .user-dropdown.open { display:block; }
+  .dropdown-header { padding:1rem 1.2rem; border-bottom:1px solid var(--border); background:var(--cream); }
+  .dropdown-header .name { font-weight:600; font-size:.95rem; color:var(--ink); }
+  .dropdown-header .email { font-size:.8rem; color:var(--warm-gray); margin-top:.2rem; }
+  .dropdown-item { display:flex; align-items:center; gap:.7rem; padding:.75rem 1.2rem; font-size:.88rem; color:var(--ink-mid); cursor:pointer; transition:background .15s; border:none; background:none; width:100%; text-align:left; font-family:'DM Sans',sans-serif; }
+  .dropdown-item:hover { background:var(--cream); color:var(--terracotta); }
+  .dropdown-item.danger { color:#c0392b; }
+  .dropdown-item.danger:hover { background:#fde8e8; }
+
+  /* MAIN */
+  main { max-width:1280px; margin:0 auto; padding:2.5rem 2rem; }
+
+  /* HERO */
+  .hero { background:linear-gradient(135deg,var(--terracotta) 0%,#8b3a1a 100%); border-radius:24px; padding:3.5rem; display:flex; align-items:center; justify-content:space-between; gap:2rem; margin-bottom:3rem; overflow:hidden; position:relative; }
+  .hero::before { content:''; position:absolute; inset:0; background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
+  .hero-text { position:relative; z-index:1; }
+  .hero h1 { font-family:'Playfair Display',serif; font-size:2.8rem; font-weight:900; line-height:1.15; color:white; margin-bottom:1rem; }
+  .hero h1 em { font-style:italic; color:#ffd4b8; }
+  .hero p { color:rgba(255,255,255,.8); font-size:1.05rem; line-height:1.6; max-width:420px; margin-bottom:2rem; }
+  .hero-actions { display:flex; gap:1rem; flex-wrap:wrap; }
+  .hero-emoji { font-size:8rem; position:relative; z-index:1; animation:float 3s ease-in-out infinite; filter:drop-shadow(0 8px 24px rgba(0,0,0,.2)); }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+
+  /* FILTERS */
+  .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; }
+  .section-title { font-family:'Playfair Display',serif; font-size:1.7rem; font-weight:700; color:var(--ink); }
+  .filters { display:flex; gap:.6rem; flex-wrap:wrap; margin-bottom:2.5rem; }
+  .filter-pill { padding:.45rem 1.1rem; border-radius:50px; border:1.5px solid var(--border); background:white; font-size:.85rem; font-weight:500; color:var(--ink-mid); cursor:pointer; transition:all .2s; white-space:nowrap; }
+  .filter-pill:hover { border-color:var(--terracotta); color:var(--terracotta); }
+  .filter-pill.active { background:var(--terracotta); color:white; border-color:var(--terracotta); }
+
+  /* RECIPE GRID */
+  .recipe-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.5rem; }
+  .recipe-card { background:white; border-radius:18px; overflow:hidden; box-shadow:var(--shadow); transition:transform .25s,box-shadow .25s; cursor:pointer; border:1px solid var(--border); }
+  .recipe-card:hover { transform:translateY(-5px); box-shadow:var(--shadow-hover); }
+  .card-image { width:100%; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; background:var(--cream); font-size:4.5rem; }
+  .card-body { padding:1.2rem 1.3rem 1.4rem; }
+  .card-meta { display:flex; gap:.6rem; margin-bottom:.7rem; flex-wrap:wrap; }
+  .tag { padding:.25rem .7rem; border-radius:50px; font-size:.72rem; font-weight:600; letter-spacing:.3px; text-transform:uppercase; }
+  .tag-cuisine { background:#fde8e0; color:var(--terracotta); }
+  .tag-diet { background:#e8f0e4; color:var(--sage); }
+  .tag-mine { background:#e8eaf6; color:#3949ab; }
+  .card-title { font-family:'Playfair Display',serif; font-size:1.15rem; font-weight:700; color:var(--ink); margin-bottom:.5rem; line-height:1.3; }
+  .card-desc { font-size:.84rem; color:var(--warm-gray); line-height:1.5; margin-bottom:1rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .card-footer { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--border); padding-top:.9rem; }
+  .card-stats { display:flex; gap:1rem; }
+  .stat { display:flex; align-items:center; gap:.3rem; font-size:.82rem; color:var(--warm-gray); }
+  .save-btn { background:none; border:none; cursor:pointer; font-size:1.3rem; transition:transform .2s; color:var(--warm-gray); }
+  .save-btn:hover { transform:scale(1.2); color:var(--terracotta); }
+  .save-btn.saved { color:var(--terracotta); }
+
+  /* MODALS */
+  .modal-overlay { position:fixed; inset:0; background:rgba(26,20,16,.6); z-index:200; display:flex; align-items:flex-start; justify-content:center; padding:2rem; overflow-y:auto; backdrop-filter:blur(4px); opacity:0; visibility:hidden; transition:all .3s; }
+  .modal-overlay.active { opacity:1; visibility:visible; }
+  .modal { background:white; border-radius:24px; max-width:760px; width:100%; box-shadow:0 24px 80px rgba(26,20,16,.25); transform:translateY(30px) scale(.97); transition:transform .3s; overflow:hidden; margin:auto; }
+  .modal-overlay.active .modal { transform:translateY(0) scale(1); }
+  .modal-header { background:linear-gradient(135deg,var(--terracotta),#8b3a1a); padding:2.5rem; position:relative; }
+  .modal-emoji { font-size:4rem; margin-bottom:.5rem; display:block; }
+  .modal-title { font-family:'Playfair Display',serif; font-size:2rem; font-weight:900; color:white; line-height:1.2; }
+  .modal-subtitle { color:rgba(255,255,255,.8); margin-top:.5rem; font-size:.95rem; }
+  .modal-close { position:absolute; top:1.2rem; right:1.2rem; background:rgba(255,255,255,.2); border:none; color:white; width:36px; height:36px; border-radius:50%; font-size:1.1rem; cursor:pointer; transition:background .2s; }
+  .modal-close:hover { background:rgba(255,255,255,.35); }
+  .modal-body { padding:2rem 2.5rem; }
+  .modal-stats { display:flex; gap:1.5rem; margin-bottom:2rem; padding:1.2rem; background:var(--cream); border-radius:14px; flex-wrap:wrap; }
+  .modal-stat { text-align:center; }
+  .modal-stat .num { font-size:1.4rem; font-weight:700; color:var(--terracotta); }
+  .modal-stat .lbl { font-size:.75rem; color:var(--warm-gray); text-transform:uppercase; letter-spacing:.5px; }
+  .modal-section-title { font-family:'Playfair Display',serif; font-size:1.2rem; font-weight:700; color:var(--ink); margin-bottom:1rem; padding-bottom:.5rem; border-bottom:2px solid var(--border); }
+  .ingredients-list { list-style:none; margin-bottom:2rem; }
+  .ingredients-list li { display:flex; align-items:center; gap:.8rem; padding:.55rem 0; border-bottom:1px solid var(--border); font-size:.92rem; color:var(--ink-mid); }
+  .ingredients-list li::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--terracotta); flex-shrink:0; }
+  .steps-list { list-style:none; margin-bottom:2rem; }
+  .steps-list li { display:flex; gap:1rem; padding:.9rem 0; border-bottom:1px solid var(--border); font-size:.92rem; line-height:1.6; color:var(--ink-mid); }
+  .step-num { width:28px; height:28px; border-radius:50%; background:var(--terracotta); color:white; display:flex; align-items:center; justify-content:center; font-size:.8rem; font-weight:700; flex-shrink:0; margin-top:.1rem; }
+
+  /* AUTH MODAL */
+  .auth-modal .modal-header { background:linear-gradient(135deg,#2c3e50,#3d5a80); }
+  .auth-tabs { display:flex; border-bottom:2px solid var(--border); margin-bottom:1.5rem; }
+  .auth-tab { flex:1; padding:.85rem; text-align:center; border:none; background:none; font-family:'DM Sans',sans-serif; font-size:.92rem; font-weight:600; color:var(--warm-gray); cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px; transition:all .2s; }
+  .auth-tab.active { color:var(--terracotta); border-bottom-color:var(--terracotta); }
+  .auth-panel { display:none; }
+  .auth-panel.active { display:block; }
+
+  /* UPLOAD MODAL */
+  .upload-modal .modal-header { background:linear-gradient(135deg,var(--sage),#3d4f35); }
+  .form-group { margin-bottom:1.4rem; }
+  .form-label { display:block; font-size:.88rem; font-weight:600; color:var(--ink-mid); margin-bottom:.45rem; }
+  .form-input, .form-textarea, .form-select { width:100%; border:1.5px solid var(--border); border-radius:10px; padding:.7rem 1rem; font-family:'DM Sans',sans-serif; font-size:.9rem; color:var(--ink); background:var(--warm-white); transition:border-color .2s,box-shadow .2s; outline:none; }
+  .form-input:focus, .form-textarea:focus, .form-select:focus { border-color:var(--terracotta); box-shadow:0 0 0 3px rgba(196,98,58,.1); }
+  .form-textarea { resize:vertical; min-height:80px; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  .emoji-picker { display:flex; gap:.6rem; flex-wrap:wrap; margin-top:.5rem; }
+  .emoji-opt { font-size:1.8rem; padding:.4rem; border-radius:10px; cursor:pointer; border:2px solid transparent; transition:border-color .15s,background .15s; }
+  .emoji-opt:hover { background:var(--cream); }
+  .emoji-opt.selected { border-color:var(--terracotta); background:#fde8e0; }
+  .dynamic-list { display:flex; flex-direction:column; gap:.5rem; }
+  .dynamic-item { display:flex; gap:.5rem; align-items:center; }
+  .dynamic-item input { flex:1; border:1.5px solid var(--border); border-radius:8px; padding:.55rem .9rem; font-family:'DM Sans',sans-serif; font-size:.88rem; color:var(--ink); background:var(--warm-white); outline:none; transition:border-color .2s; }
+  .dynamic-item input:focus { border-color:var(--terracotta); }
+  .remove-btn { background:none; border:none; color:var(--warm-gray); font-size:1.1rem; cursor:pointer; padding:.3rem; transition:color .2s; }
+  .remove-btn:hover { color:#c0392b; }
+  .add-btn { align-self:flex-start; background:none; border:1.5px dashed var(--border); color:var(--terracotta); padding:.45rem 1rem; border-radius:8px; cursor:pointer; font-size:.85rem; font-weight:500; transition:all .2s; margin-top:.3rem; }
+  .add-btn:hover { background:#fde8e0; border-color:var(--terracotta); }
+  .modal-footer { padding:1.2rem 2.5rem 2rem; display:flex; gap:1rem; justify-content:flex-end; border-top:1px solid var(--border); }
+
+  /* EMPTY STATE */
+  .empty-state { text-align:center; padding:4rem 2rem; color:var(--warm-gray); }
+  .empty-state .icon { font-size:4rem; margin-bottom:1rem; }
+  .empty-state h3 { font-family:'Playfair Display',serif; font-size:1.5rem; color:var(--ink-mid); margin-bottom:.5rem; }
+  .empty-state p { font-size:.95rem; line-height:1.6; }
+
+  /* TOAST */
+  .toast { position:fixed; bottom:2rem; right:2rem; z-index:999; background:var(--ink); color:white; padding:.9rem 1.5rem; border-radius:12px; font-size:.9rem; font-weight:500; transform:translateY(80px) scale(.95); opacity:0; transition:all .3s; pointer-events:none; box-shadow:0 8px 32px rgba(0,0,0,.2); }
+  .toast.show { transform:translateY(0) scale(1); opacity:1; }
+
+  /* PAGE */
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* PROFILE PAGE */
+  .profile-banner { background:linear-gradient(135deg,#2c3e50,#3d5a80); border-radius:24px; padding:2.5rem; margin-bottom:2rem; display:flex; align-items:center; gap:2rem; }
+  .profile-avatar-lg { width:80px; height:80px; border-radius:50%; background:rgba(255,255,255,.2); border:3px solid rgba(255,255,255,.5); display:flex; align-items:center; justify-content:center; font-size:2rem; font-weight:700; color:white; font-family:'DM Sans',sans-serif; }
+  .profile-info h2 { font-family:'Playfair Display',serif; font-size:1.8rem; color:white; }
+  .profile-info p { color:rgba(255,255,255,.7); margin-top:.3rem; }
+  .profile-stats { display:flex; gap:2rem; margin-top:1rem; }
+  .profile-stat .num { font-size:1.5rem; font-weight:700; color:white; }
+  .profile-stat .lbl { font-size:.75rem; color:rgba(255,255,255,.6); text-transform:uppercase; }
+
+  /* NOTIFY */
+  .notify-badge { background:#e74c3c; color:white; border-radius:50%; width:18px; height:18px; font-size:.65rem; font-weight:700; display:inline-flex; align-items:center; justify-content:center; margin-left:.3rem; vertical-align:middle; }
+
+  /* RESPONSIVE */
+  @media(max-width:768px) {
+    .hero { padding:2rem; flex-direction:column; text-align:center; }
+    .hero h1 { font-size:2rem; }
+    .hero-emoji { font-size:5rem; }
+    .hero-actions { justify-content:center; }
+    .hero p { margin:0 auto 1.5rem; }
+    header { padding:0 1rem; }
+    .header-inner { gap:.75rem; }
+    .logo { font-size:1.4rem; }
+    main { padding:1.5rem 1rem; }
+    .form-row { grid-template-columns:1fr; }
+    .modal-body { padding:1.5rem; }
+    .modal-footer { padding:1rem 1.5rem 1.5rem; }
+    .profile-banner { flex-direction:column; text-align:center; }
+    .profile-stats { justify-content:center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <a class="logo" onclick="showPage('home')">Flav<span>ora</span></a>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search recipes, cuisines..." oninput="filterRecipes()">
+      <button class="search-btn">🔍</button>
+    </div>
+    <div class="nav-actions">
+      <button class="btn-outline" onclick="showPage('saved')" id="savedBtn">❤️ Saved</button>
+      <button class="btn-primary" id="addRecipeBtn" onclick="requireAuth(openUploadModal)" style="display:none">+ Add Recipe</button>
+      <!-- Auth buttons (logged out) -->
+      <button class="btn-outline" id="loginBtn" onclick="openAuthModal('login')">Login</button>
+      <button class="btn-primary" id="signupBtn" onclick="openAuthModal('signup')">Sign Up</button>
+      <!-- User menu (logged in) -->
+      <div style="position:relative" id="userMenuWrap" style="display:none">
+        <button class="user-avatar" id="userAvatarBtn" onclick="toggleDropdown()"></button>
+        <div class="user-dropdown" id="userDropdown">
+          <div class="dropdown-header">
+            <div class="name" id="ddName"></div>
+            <div class="email" id="ddEmail"></div>
+          </div>
+          <button class="dropdown-item" onclick="showPage('profile');toggleDropdown()">👤 My Profile</button>
+          <button class="dropdown-item" onclick="showPage('saved');toggleDropdown()">❤️ Saved Recipes</button>
+          <button class="dropdown-item" onclick="requireAuth(openUploadModal);toggleDropdown()">➕ Add Recipe</button>
+          <button class="dropdown-item danger" onclick="logout()">🚪 Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- HOME PAGE -->
+  <div class="page active" id="page-home">
+    <div class="hero">
+      <div class="hero-text">
+        <h1>Cook Something <em>Extraordinary</em> Today</h1>
+        <p>Discover, save, and share thousands of delicious recipes from kitchens around the world.</p>
+        <div class="hero-actions">
+          <button class="btn-white" onclick="document.getElementById('recipes-section').scrollIntoView({behavior:'smooth'})">🍽️ Explore Recipes</button>
+          <button class="btn-ghost-white" onclick="requireAuth(openUploadModal)">+ Share Your Recipe</button>
+        </div>
+      </div>
+      <div class="hero-emoji">🍜</div>
+    </div>
+    <div class="filters" id="filterPills">
+      <button class="filter-pill active" onclick="setFilter('All',this)">All</button>
+      <button class="filter-pill" onclick="setFilter('Indian',this)">🇮🇳 Indian</button>
+      <button class="filter-pill" onclick="setFilter('Italian',this)">🇮🇹 Italian</button>
+      <button class="filter-pill" onclick="setFilter('Mexican',this)">🇲🇽 Mexican</button>
+      <button class="filter-pill" onclick="setFilter('Asian',this)">🥢 Asian</button>
+      <button class="filter-pill" onclick="setFilter('American',this)">🇺🇸 American</button>
+      <button class="filter-pill" onclick="setFilter('Vegan',this)">🌱 Vegan</button>
+      <button class="filter-pill" onclick="setFilter('Quick',this)">⚡ Quick (&lt;30min)</button>
+    </div>
+    <div id="recipes-section">
+      <div class="section-header">
+        <h2 class="section-title">All Recipes</h2>
+        <span id="recipe-count" style="color:var(--warm-gray);font-size:.9rem"></span>
+      </div>
+      <div class="recipe-grid" id="recipeGrid"></div>
+    </div>
+  </div>
+
+  <!-- SAVED PAGE -->
+  <div class="page" id="page-saved">
+    <div class="section-header" style="margin-bottom:2rem">
+      <h2 class="section-title">❤️ Saved Recipes</h2>
+      <button class="btn-outline" onclick="showPage('home')">← Back</button>
+    </div>
+    <div class="recipe-grid" id="savedGrid"></div>
+  </div>
+
+  <!-- PROFILE PAGE -->
+  <div class="page" id="page-profile">
+    <div class="profile-banner">
+      <div class="profile-avatar-lg" id="profileAvatarLg"></div>
+      <div class="profile-info">
+        <h2 id="profileName"></h2>
+        <p id="profileEmail"></p>
+        <div class="profile-stats">
+          <div class="profile-stat"><div class="num" id="profileRecipeCount">0</div><div class="lbl">Recipes</div></div>
+          <div class="profile-stat"><div class="num" id="profileSavedCount">0</div><div class="lbl">Saved</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="section-header" style="margin-bottom:1.5rem">
+      <h2 class="section-title">My Recipes</h2>
+      <button class="btn-primary" onclick="requireAuth(openUploadModal)">+ Add New</button>
+    </div>
+    <div class="recipe-grid" id="myRecipesGrid"></div>
+  </div>
+</main>
+
+<!-- RECIPE DETAIL MODAL -->
+<div class="modal-overlay" id="detailModal" onclick="closeModalOnBg(event,'detailModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <button class="modal-close" onclick="closeModal('detailModal')">✕</button>
+      <span class="modal-emoji" id="dEmoji"></span>
+      <div class="modal-title" id="dTitle"></div>
+      <div class="modal-subtitle" id="dSubtitle"></div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-stats" id="dStats"></div>
+      <div class="modal-section-title">🥕 Ingredients</div>
+      <ul class="ingredients-list" id="dIngredients"></ul>
+      <div class="modal-section-title">👨‍🍳 Instructions</div>
+      <ol class="steps-list" id="dSteps"></ol>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="authModal" onclick="closeModalOnBg(event,'authModal')">
+  <div class="modal auth-modal" style="max-width:480px">
+    <div class="modal-header">
+      <button class="modal-close" onclick="closeModal('authModal')">✕</button>
+      <span class="modal-emoji">👤</span>
+      <div class="modal-title">Welcome to Flavora</div>
+      <div class="modal-subtitle">Join thousands of home cooks sharing recipes</div>
+    </div>
+    <div class="modal-body">
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Login</button>
+        <button class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Sign Up</button>
+      </div>
+      <!-- LOGIN PANEL -->
+      <div class="auth-panel active" id="panel-login">
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input class="form-input" id="loginEmail" type="email" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" id="loginPassword" type="password" placeholder="Your password">
+        </div>
+        <p id="loginError" style="color:#c0392b;font-size:.85rem;margin-bottom:.8rem;display:none"></p>
+        <button class="btn-primary" style="width:100%;padding:.8rem" onclick="doLogin()">🔑 Login</button>
+        <p style="text-align:center;margin-top:1rem;font-size:.85rem;color:var(--warm-gray)">Don't have an account? <a style="color:var(--terracotta);cursor:pointer;font-weight:600" onclick="switchAuthTab('signup')">Sign up free</a></p>
+      </div>
+      <!-- SIGNUP PANEL -->
+      <div class="auth-panel" id="panel-signup">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name</label>
+            <input class="form-input" id="signupFirst" placeholder="Jamie">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name</label>
+            <input class="form-input" id="signupLast" placeholder="Oliver">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input class="form-input" id="signupEmail" type="email" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" id="signupPassword" type="password" placeholder="At least 6 characters">
+        </div>
+        <p id="signupError" style="color:#c0392b;font-size:.85rem;margin-bottom:.8rem;display:none"></p>
+        <button class="btn-primary" style="width:100%;padding:.8rem" onclick="doSignup()">🚀 Create Account</button>
+        <p style="text-align:center;margin-top:1rem;font-size:.85rem;color:var(--warm-gray)">Already have an account? <a style="color:var(--terracotta);cursor:pointer;font-weight:600" onclick="switchAuthTab('login')">Login</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- UPLOAD MODAL -->
+<div class="modal-overlay" id="uploadModal" onclick="closeModalOnBg(event,'uploadModal')">
+  <div class="modal upload-modal">
+    <div class="modal-header">
+      <button class="modal-close" onclick="closeModal('uploadModal')">✕</button>
+      <span class="modal-emoji">📝</span>
+      <div class="modal-title">Share Your Recipe</div>
+      <div class="modal-subtitle">Fill in the details and inspire others to cook</div>
+    </div>
+    <div class="modal-body" style="padding-bottom:0">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Recipe Title *</label>
+          <input class="form-input" id="uTitle" placeholder="e.g. Creamy Pasta Carbonara">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Short Description</label>
+          <input class="form-input" id="uDesc" placeholder="A brief description...">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pick a Food Emoji</label>
+        <div class="emoji-picker" id="emojiPicker"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Cuisine</label>
+          <select class="form-select" id="uCuisine">
+            <option value="International">International</option>
+            <option value="Indian">Indian</option>
+            <option value="Italian">Italian</option>
+            <option value="Mexican">Mexican</option>
+            <option value="Asian">Asian</option>
+            <option value="American">American</option>
+            <option value="Mediterranean">Mediterranean</option>
+            <option value="French">French</option>
+            <option value="Japanese">Japanese</option>
+            <option value="Chinese">Chinese</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Diet Type</label>
+          <select class="form-select" id="uDiet">
+            <option value="">None</option>
+            <option value="Vegan">Vegan</option>
+            <option value="Vegetarian">Vegetarian</option>
+            <option value="Gluten-Free">Gluten-Free</option>
+            <option value="Keto">Keto</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">⏱ Prep Time (mins)</label>
+          <input class="form-input" id="uPrep" type="number" placeholder="15" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">🔥 Cook Time (mins)</label>
+          <input class="form-input" id="uCook" type="number" placeholder="30" min="1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">👥 Servings</label>
+          <input class="form-input" id="uServings" type="number" placeholder="4" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">📊 Difficulty</label>
+          <select class="form-select" id="uDiff">
+            <option value="Easy">Easy</option>
+            <option value="Medium">Medium</option>
+            <option value="Hard">Hard</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">🥕 Ingredients *</label>
+        <div class="dynamic-list" id="ingredientsList">
+          <div class="dynamic-item"><input placeholder="e.g. 200g spaghetti"><button class="remove-btn" onclick="removeDynItem(this)">✕</button></div>
+        </div>
+        <button class="add-btn" onclick="addIngredient()">+ Add Ingredient</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">👨‍🍳 Steps *</label>
+        <div class="dynamic-list" id="stepsList">
+          <div class="dynamic-item"><input placeholder="e.g. Boil water in a large pot..."><button class="remove-btn" onclick="removeDynItem(this)">✕</button></div>
+        </div>
+        <button class="add-btn" onclick="addStep()">+ Add Step</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal('uploadModal')">Cancel</button>
+      <button class="btn-primary" onclick="submitRecipe()">🚀 Publish Recipe</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== LOCAL STORAGE KEYS =====
+const LS_RECIPES = 'flavora_recipes';
+const LS_USERS   = 'flavora_users';
+const LS_SESSION = 'flavora_session';
+
+// ===== SEED RECIPES =====
+const SEED = [
+  { id:1, emoji:'🍛', title:'Butter Chicken', desc:'A rich, creamy tomato-based curry with tender chicken pieces, fragrant spices, and silky butter finish.', cuisine:'Indian', diet:'', time:45, servings:4, difficulty:'Medium', rating:4.8, authorId:'seed', authorName:'Flavora Team',
+    ingredients:['500g chicken thighs','2 tbsp butter','1 cup tomato puree','1 cup heavy cream','1 tsp garam masala','1 tsp cumin','2 tsp kashmiri red chili','4 garlic cloves minced','1-inch ginger','Salt to taste','Fresh coriander'],
+    steps:['Marinate chicken in yogurt, chili, and salt for 30 min','Grill or pan-fry chicken until cooked through','Melt butter in a pan, sauté garlic and ginger','Add tomato puree and cook for 10 minutes','Stir in spices and simmer 5 minutes','Add cream and chicken, simmer on low for 10 min','Garnish with coriander and serve with naan'] },
+  { id:2, emoji:'🍝', title:'Spaghetti Carbonara', desc:'Classic Roman pasta with eggs, pecorino cheese, guanciale, and black pepper. Silky, rich, no cream needed.', cuisine:'Italian', diet:'', time:20, servings:2, difficulty:'Medium', rating:4.9, authorId:'seed', authorName:'Flavora Team',
+    ingredients:['200g spaghetti','100g guanciale or pancetta','3 egg yolks','50g Pecorino Romano','50g Parmigiano','Black pepper','Salt'],
+    steps:['Boil spaghetti in heavily salted water','Fry guanciale until crispy, reserve fat','Whisk egg yolks with cheese and pepper','Drain pasta, reserve pasta water','Toss pasta with guanciale off heat','Add egg mixture, toss vigorously adding pasta water to emulsify'] },
+  { id:3, emoji:'🌮', title:'Street Tacos Al Pastor', desc:'Juicy pork marinated in dried chilies, pineapple, and achiote, served with onion, cilantro, and lime.', cuisine:'Mexican', diet:'', time:35, servings:6, difficulty:'Easy', rating:4.7, authorId:'seed', authorName:'Flavora Team',
+    ingredients:['500g pork shoulder (thin slices)','2 dried guajillo chilies','1/4 pineapple','2 garlic cloves','1 tsp achiote paste','1 tsp cumin','Corn tortillas','White onion','Cilantro','Lime'],
+    steps:['Blend soaked chilies, garlic, pineapple, achiote, and cumin','Marinate pork at least 2 hours','Grill or pan-sear pork slices until caramelized','Warm tortillas on comal','Top with pork, diced onion, cilantro, pineapple','Squeeze lime and enjoy!'] },
+  { id:4, emoji:'🥗', title:'Buddha Bowl', desc:'A nourishing bowl loaded with roasted veggies, chickpeas, avocado, and tahini dressing.', cuisine:'International', diet:'Vegan', time:25, servings:2, difficulty:'Easy', rating:4.6, authorId:'seed', authorName:'Flavora Team',
+    ingredients:['1 cup cooked quinoa','1 can chickpeas','1 sweet potato cubed','2 cups kale','1 avocado','2 tbsp tahini','1 lemon','1 garlic clove','Olive oil','Salt & pepper'],
+    steps:['Roast chickpeas and sweet potato at 200°C for 25 min','Massage kale with olive oil and salt','Whisk tahini, lemon juice, garlic, and water for dressing','Arrange quinoa as base in bowl','Add chickpeas, sweet potato, kale, and sliced avocado','Drizzle tahini dressing and serve'] },
+  { id:5, emoji:'🍜', title:'Thai Green Curry', desc:'Fragrant coconut curry with green chilies, Thai basil, and your choice of protein. Ready in 30 minutes!', cuisine:'Asian', diet:'', time:30, servings:4, difficulty:'Easy', rating:4.8, authorId:'seed', authorName:'Flavora Team',
+    ingredients:['400ml coconut milk','3 tbsp green curry paste','300g chicken or tofu','1 cup bamboo shoots','1 cup Thai eggplant','2 kaffir lime leaves','Thai basil','Fish sauce','Palm sugar','Jasmine rice'],
+    steps:['Heat coconut cream in wok until it splits','Fry curry paste in coconut cream 2 minutes','Add remaining coconut milk','Add protein and vegetables','Season with fish sauce and palm sugar','Finish with kaffir lime leaves and basil','Serve over jasmine rice'] },
+  { id:6, emoji:'🍔', title:'Smash Burgers', desc:'Crispy-edged, juicy smash patties with special sauce, American cheese, and fresh toppings.', cuisine:'American', diet:'', time:20, servings:4, difficulty:'Easy', rating:4.9, authorId:'seed', authorName:'Flavora Team',
+    ingredients:['600g 80/20 ground beef','4 burger buns','4 slices American cheese','Lettuce, tomato, onion','2 tbsp mayo','1 tbsp ketchup','1 tsp mustard','1 tsp pickle brine','Pickles','Salt & pepper'],
+    steps:['Mix mayo, ketchup, mustard, and pickle brine for sauce','Form beef into loose 150g balls','Heat cast iron until screaming hot','Place ball on skillet and smash flat immediately','Season with salt and pepper','Cook 2 min, flip, add cheese, cook 1 min','Toast buns, assemble with sauce and toppings'] },
+];
+
+// ===== STATE =====
+const EMOJIS = ['🍝','🍜','🍛','🍲','🥗','🍕','🍔','🌮','🌯','🥘','🍱','🍣','🍤','🥩','🍗','🥞','🧁','🍰','🥦','🥟','🫕','🫔','🧆','🧇','🥙'];
+let selectedEmoji = '🍝';
+let currentFilter = 'All';
+let currentUser = null;
+let afterAuthCb = null;
+
+// ===== STORAGE HELPERS =====
+function loadRecipes() {
+  try { const d = localStorage.getItem(LS_RECIPES); return d ? JSON.parse(d) : [...SEED]; }
+  catch(e) { return [...SEED]; }
+}
+function saveRecipes(r) { localStorage.setItem(LS_RECIPES, JSON.stringify(r)); }
+function loadUsers() {
+  try { const d = localStorage.getItem(LS_USERS); return d ? JSON.parse(d) : {}; }
+  catch(e) { return {}; }
+}
+function saveUsers(u) { localStorage.setItem(LS_USERS, JSON.stringify(u)); }
+function loadSession() {
+  try { const d = localStorage.getItem(LS_SESSION); return d ? JSON.parse(d) : null; }
+  catch(e) { return null; }
+}
+function saveSession(s) {
+  if (s) localStorage.setItem(LS_SESSION, JSON.stringify(s));
+  else localStorage.removeItem(LS_SESSION);
+}
+
+let recipes = loadRecipes();
+let nextId = recipes.reduce((m,r) => Math.max(m, r.id), 0) + 1;
+
+// ===== AUTH =====
+function initSession() {
+  const s = loadSession();
+  if (s) {
+    const users = loadUsers();
+    if (users[s.email]) { currentUser = users[s.email]; updateAuthUI(); }
+  }
+}
+
+function updateAuthUI() {
+  const loggedIn = !!currentUser;
+  document.getElementById('loginBtn').style.display   = loggedIn ? 'none' : '';
+  document.getElementById('signupBtn').style.display  = loggedIn ? 'none' : '';
+  document.getElementById('userMenuWrap').style.display = loggedIn ? '' : 'none';
+  document.getElementById('addRecipeBtn').style.display = loggedIn ? '' : 'none';
+  if (loggedIn) {
+    const initials = (currentUser.first[0] + currentUser.last[0]).toUpperCase();
+    document.getElementById('userAvatarBtn').textContent = initials;
+    document.getElementById('ddName').textContent = currentUser.first + ' ' + currentUser.last;
+    document.getElementById('ddEmail').textContent = currentUser.email;
+  }
+}
+
+function openAuthModal(tab) {
+  switchAuthTab(tab || 'login');
+  document.getElementById('authModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.auth-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+function doLogin() {
+  const email    = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const password = document.getElementById('loginPassword').value;
+  const errEl    = document.getElementById('loginError');
+  errEl.style.display = 'none';
+  if (!email || !password) { errEl.textContent = 'Please fill in all fields.'; errEl.style.display = 'block'; return; }
+  const users = loadUsers();
+  const user  = users[email];
+  if (!user || user.password !== btoa(password)) {
+    errEl.textContent = 'Invalid email or password.'; errEl.style.display = 'block'; return;
+  }
+  currentUser = user;
+  saveSession({ email });
+  updateAuthUI();
+  closeModal('authModal');
+  showToast(`👋 Welcome back, ${user.first}!`);
+  if (afterAuthCb) { afterAuthCb(); afterAuthCb = null; }
+}
+
+function doSignup() {
+  const first    = document.getElementById('signupFirst').value.trim();
+  const last     = document.getElementById('signupLast').value.trim();
+  const email    = document.getElementById('signupEmail').value.trim().toLowerCase();
+  const password = document.getElementById('signupPassword').value;
+  const errEl    = document.getElementById('signupError');
+  errEl.style.display = 'none';
+  if (!first || !last || !email || !password) { errEl.textContent = 'Please fill in all fields.'; errEl.style.display = 'block'; return; }
+  if (password.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; errEl.style.display = 'block'; return; }
+  if (!/\S+@\S+\.\S+/.test(email)) { errEl.textContent = 'Please enter a valid email.'; errEl.style.display = 'block'; return; }
+  const users = loadUsers();
+  if (users[email]) { errEl.textContent = 'An account with this email already exists.'; errEl.style.display = 'block'; return; }
+  const user = { first, last, email, password: btoa(password), savedIds: [], joinedAt: Date.now() };
+  users[email] = user;
+  saveUsers(users);
+  currentUser = user;
+  saveSession({ email });
+  updateAuthUI();
+  closeModal('authModal');
+  showToast(`🎉 Welcome to Flavora, ${first}!`);
+  if (afterAuthCb) { afterAuthCb(); afterAuthCb = null; }
+}
+
+function logout() {
+  currentUser = null;
+  saveSession(null);
+  updateAuthUI();
+  toggleDropdown(true);
+  showPage('home');
+  showToast('👋 Signed out successfully.');
+}
+
+function requireAuth(cb) {
+  if (currentUser) { cb(); }
+  else { afterAuthCb = cb; openAuthModal('login'); }
+}
+
+function toggleDropdown(forceClose) {
+  const dd = document.getElementById('userDropdown');
+  if (forceClose) { dd.classList.remove('open'); return; }
+  dd.classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  const wrap = document.getElementById('userMenuWrap');
+  if (wrap && !wrap.contains(e.target)) document.getElementById('userDropdown').classList.remove('open');
+});
+
+// ===== SAVE / UNSAVE =====
+function toggleSave(e, id) {
+  e.stopPropagation();
+  if (!currentUser) { afterAuthCb = () => toggleSave(e, id); openAuthModal('login'); return; }
+  const users = loadUsers();
+  const u = users[currentUser.email];
+  if (!u.savedIds) u.savedIds = [];
+  const idx = u.savedIds.indexOf(id);
+  const r = recipes.find(x => x.id === id);
+  if (idx === -1) { u.savedIds.push(id); showToast(`❤️ "${r.title}" saved!`); }
+  else            { u.savedIds.splice(idx, 1); showToast('Removed from saved.'); }
+  users[currentUser.email] = u;
+  saveUsers(users);
+  currentUser = u;
+  filterRecipes();
+}
+
+function isSaved(id) {
+  if (!currentUser) return false;
+  return (currentUser.savedIds || []).includes(id);
+}
+
+// ===== RENDER =====
+function renderRecipes(list, containerId) {
+  const grid = document.getElementById(containerId);
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">🍳</div><h3>No recipes found</h3><p>Try a different filter or be the first to add one!</p></div>`;
+    return;
+  }
+  grid.innerHTML = list.map(r => `
+    <div class="recipe-card" onclick="openDetail(${r.id})">
+      <div class="card-image">${r.emoji}</div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="tag tag-cuisine">${r.cuisine}</span>
+          ${r.diet ? `<span class="tag tag-diet">${r.diet}</span>` : ''}
+          ${r.authorId !== 'seed' && currentUser && r.authorId === currentUser.email ? `<span class="tag tag-mine">Mine</span>` : ''}
+        </div>
+        <div class="card-title">${r.title}</div>
+        <div class="card-desc">${r.desc}</div>
+        <div class="card-footer">
+          <div class="card-stats">
+            <div class="stat"><span>⏱</span><span>${r.time}min</span></div>
+            <div class="stat"><span>👥</span><span>${r.servings}</span></div>
+            <div class="stat"><span>⭐</span><span>${r.rating}</span></div>
+          </div>
+          <button class="save-btn ${isSaved(r.id)?'saved':''}" onclick="toggleSave(event,${r.id})">${isSaved(r.id)?'❤️':'🤍'}</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function filterRecipes() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let list = recipes;
+  if (currentFilter === 'Vegan') list = list.filter(r => r.diet === 'Vegan');
+  else if (currentFilter === 'Quick') list = list.filter(r => r.time < 30);
+  else if (currentFilter !== 'All') list = list.filter(r => r.cuisine === currentFilter);
+  if (q) list = list.filter(r => r.title.toLowerCase().includes(q) || r.cuisine.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q));
+  document.getElementById('recipe-count').textContent = `${list.length} recipe${list.length!==1?'s':''}`;
+  renderRecipes(list, 'recipeGrid');
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  filterRecipes();
+}
+
+// ===== DETAIL =====
+function openDetail(id) {
+  const r = recipes.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById('dEmoji').textContent = r.emoji;
+  document.getElementById('dTitle').textContent = r.title;
+  document.getElementById('dSubtitle').textContent = `By ${r.authorName || 'Flavora Team'} · ${r.desc}`;
+  document.getElementById('dStats').innerHTML = `
+    <div class="modal-stat"><div class="num">${r.time}m</div><div class="lbl">Total Time</div></div>
+    <div class="modal-stat"><div class="num">${r.servings}</div><div class="lbl">Servings</div></div>
+    <div class="modal-stat"><div class="num">${r.difficulty}</div><div class="lbl">Difficulty</div></div>
+    <div class="modal-stat"><div class="num">⭐${r.rating}</div><div class="lbl">Rating</div></div>
+    <div class="modal-stat"><div class="num">${r.cuisine}</div><div class="lbl">Cuisine</div></div>`;
+  document.getElementById('dIngredients').innerHTML = r.ingredients.map(i => `<li>${i}</li>`).join('');
+  document.getElementById('dSteps').innerHTML = r.steps.map((s,i) => `<li><div class="step-num">${i+1}</div><div>${s}</div></li>`).join('');
+  document.getElementById('detailModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+// ===== PAGES =====
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (page === 'saved') {
+    if (!currentUser) { openAuthModal('login'); return; }
+    const users = loadUsers();
+    const u = users[currentUser.email];
+    const saved = recipes.filter(r => (u.savedIds || []).includes(r.id));
+    if (!saved.length) {
+      document.getElementById('savedGrid').innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">🤍</div><h3>No saved recipes yet</h3><p>Tap ❤️ on any recipe to save it here.</p></div>`;
+    } else { renderRecipes(saved, 'savedGrid'); }
+    // re-show page (was hidden by auth redirect)
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-saved').classList.add('active');
+  }
+  if (page === 'profile') {
+    if (!currentUser) { openAuthModal('login'); return; }
+    document.getElementById('profileAvatarLg').textContent = (currentUser.first[0]+currentUser.last[0]).toUpperCase();
+    document.getElementById('profileName').textContent = currentUser.first + ' ' + currentUser.last;
+    document.getElementById('profileEmail').textContent = currentUser.email;
+    const mine = recipes.filter(r => r.authorId === currentUser.email);
+    const users = loadUsers();
+    const u = users[currentUser.email];
+    document.getElementById('profileRecipeCount').textContent = mine.length;
+    document.getElementById('profileSavedCount').textContent = (u.savedIds||[]).length;
+    if (!mine.length) {
+      document.getElementById('myRecipesGrid').innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">📝</div><h3>No recipes yet</h3><p>Share your first recipe with the community!</p></div>`;
+    } else { renderRecipes(mine, 'myRecipesGrid'); }
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-profile').classList.add('active');
+  }
+}
+
+// ===== UPLOAD =====
+function renderEmojiPicker() {
+  document.getElementById('emojiPicker').innerHTML = EMOJIS.map(e =>
+    `<span class="emoji-opt ${e===selectedEmoji?'selected':''}" onclick="selectEmoji('${e}',this)">${e}</span>`
+  ).join('');
+}
+function selectEmoji(emoji, el) {
+  selectedEmoji = emoji;
+  document.querySelectorAll('.emoji-opt').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function openUploadModal() {
+  renderEmojiPicker();
+  document.getElementById('uploadModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+function addIngredient() {
+  const l = document.getElementById('ingredientsList');
+  const d = document.createElement('div'); d.className='dynamic-item';
+  d.innerHTML=`<input placeholder="e.g. 1 cup flour"><button class="remove-btn" onclick="removeDynItem(this)">✕</button>`;
+  l.appendChild(d);
+}
+function addStep() {
+  const l = document.getElementById('stepsList');
+  const d = document.createElement('div'); d.className='dynamic-item';
+  d.innerHTML=`<input placeholder="Describe this step..."><button class="remove-btn" onclick="removeDynItem(this)">✕</button>`;
+  l.appendChild(d);
+}
+function removeDynItem(btn) {
+  const p = btn.parentElement.parentElement;
+  if (p.children.length > 1) btn.parentElement.remove();
+}
+function submitRecipe() {
+  const title = document.getElementById('uTitle').value.trim();
+  if (!title) { showToast('⚠️ Please enter a recipe title!'); return; }
+  const ingredients = [...document.getElementById('ingredientsList').querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);
+  const steps = [...document.getElementById('stepsList').querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);
+  if (!ingredients.length) { showToast('⚠️ Add at least one ingredient!'); return; }
+  if (!steps.length) { showToast('⚠️ Add at least one step!'); return; }
+  const prep = parseInt(document.getElementById('uPrep').value)||10;
+  const cook = parseInt(document.getElementById('uCook').value)||20;
+  const r = {
+    id: nextId++, emoji: selectedEmoji, title,
+    desc: document.getElementById('uDesc').value.trim() || 'A delicious homemade recipe.',
+    cuisine: document.getElementById('uCuisine').value,
+    diet: document.getElementById('uDiet').value,
+    time: prep + cook,
+    servings: parseInt(document.getElementById('uServings').value)||4,
+    difficulty: document.getElementById('uDiff').value,
+    rating: '5.0', ingredients, steps,
+    authorId: currentUser.email,
+    authorName: currentUser.first + ' ' + currentUser.last,
+    createdAt: Date.now()
+  };
+  recipes.unshift(r);
+  saveRecipes(recipes);
+  closeModal('uploadModal');
+  resetUploadForm();
+  filterRecipes();
+  showPage('home');
+  showToast(`🎉 "${title}" published!`);
+}
+function resetUploadForm() {
+  ['uTitle','uDesc','uPrep','uCook','uServings'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('uDiff').value='Easy';
+  document.getElementById('uCuisine').value='International';
+  document.getElementById('uDiet').value='';
+  document.getElementById('ingredientsList').innerHTML=`<div class="dynamic-item"><input placeholder="e.g. 200g spaghetti"><button class="remove-btn" onclick="removeDynItem(this)">✕</button></div>`;
+  document.getElementById('stepsList').innerHTML=`<div class="dynamic-item"><input placeholder="e.g. Boil water in a large pot..."><button class="remove-btn" onclick="removeDynItem(this)">✕</button></div>`;
+  selectedEmoji='🍝';
+}
+
+// ===== MODAL HELPERS =====
+function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow=''; }
+function closeModalOnBg(e, id) { if (e.target.id===id) closeModal(id); }
+
+// ===== TOAST =====
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ===== INIT =====
+initSession();
+filterRecipes();
+</script>
+</body>
+</html>
